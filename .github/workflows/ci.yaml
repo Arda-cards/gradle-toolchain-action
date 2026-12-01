@@ -22,6 +22,35 @@ jobs:
       - uses: super-linter/super-linter@v8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # On an AWS CodeBuild runner the action gives Gradle a fixed home and restores its cache over the image's
+  # own ~/.gradle. This repository is public, so its CI never runs on the organization's self-hosted
+  # runners: these jobs present the CodeBuild variable the runner sets, and check the result.
+  codebuild:
+    if: ${{ ! github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CODEBUILD_BUILD_IMAGE: aws/codebuild/standard:7.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          token: ${{ github.token }}
+      - name: Gradle home is fixed on CodeBuild
+        run: test "${GRADLE_USER_HOME}" = /tmp/gradle-home
+  github-hosted:
+    if: ${{ ! github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          token: ${{ github.token }}
+      - name: Gradle home is left alone on GitHub's runners
+        run: test "${GRADLE_USER_HOME}" = "${HOME}/.gradle"
   is-target-branch-protected:
     if: ${{ ! github.event.pull_request.draft }}
     runs-on: ubuntu-latest
@@ -61,7 +90,7 @@ jobs:
           tag: ${{ steps.clq-extract.outputs.tag }}
   tag:
     if: github.event_name == 'push'
-    needs: [ lint, validate-release ]
+    needs: [ lint, validate-release, codebuild, github-hosted ]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -18,6 +18,14 @@ Categories, defined in [changemap.json](.github/clq/changemap.json):
   - `Fixed` for any bugfixes.
   - `Security` in case of vulnerabilities.
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- On an AWS CodeBuild runner, Gradle gets a fixed home (`/tmp/gradle-home`, unless the caller set one) and setup-gradle
+  restores its cache over the image's own `~/.gradle`, so builds there reuse the Gradle cache. Nothing changes on
+  GitHub's runners.
+
 ## [1.0.0] - 2026-08-19
 
 ### Added
