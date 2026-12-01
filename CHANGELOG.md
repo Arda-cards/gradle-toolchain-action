@@ -22,8 +22,9 @@ Categories, defined in [changemap.json](.github/clq/changemap.json):
 
 ### Security
 
-- The JDK the action installs is checked on download: setup-java moves from v5 to v6, which verifies a Corretto
-  archive against the SHA-256 in Amazon's index (v5 installed it unchecked). The JDK is the same Corretto.
+- A Corretto JDK the action installs (the default vendor) is checked on download: setup-java moves from v5 to v6, which
+  verifies a Corretto archive against the SHA-256 in Amazon's index (v5 installed it unchecked). Other vendors are
+  verified only where setup-java v6 supports it. The configured Java version and vendor are unchanged.
 
 ## [1.1.0] - 2026-12-01
 
