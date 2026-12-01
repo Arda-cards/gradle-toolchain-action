@@ -56,9 +56,29 @@ runs:
         distribution: ${{ steps.read-tools-choice.outputs.java_vendor }}
         java-version: ${{ steps.read-tools-choice.outputs.java_version }}
 
+    # On an AWS CodeBuild runner (CODEBUILD_BUILD_IMAGE is set), the image ships a ~/.gradle, which makes
+    # setup-gradle skip its cache. Gradle gets a fixed home instead (GitHub's cache matches on the exact
+    # path, and the runner's temporary directory changes with every build), and the cache is restored over
+    # whatever is there. A home the caller already chose is kept.
+    - id: codebuild
+      name: "Gradle home on CodeBuild"
+      shell: bash
+      run: |
+        [ "${{ runner.debug }}" == 1 ] && set -xv
+        set -u
+        if [ -n "${CODEBUILD_BUILD_IMAGE:-}" ]; then
+          if [ -z "${GRADLE_USER_HOME:-}" ]; then
+            echo "GRADLE_USER_HOME=/tmp/gradle-home" >>"${GITHUB_ENV}"
+          fi
+          echo "overwrite=true" >>"${GITHUB_OUTPUT}"
+        else
+          echo "overwrite=false" >>"${GITHUB_OUTPUT}"
+        fi
+
     - uses: gradle/actions/setup-gradle@v6
       with:
         cache-read-only: ${{ inputs.gradle_cache_read_only }}
+        cache-overwrite-existing: ${{ steps.codebuild.outputs.overwrite }}
 
     - uses: azure/setup-helm@v5
       if: ${{ steps.read-tools-choice.outputs.helm_version }}
