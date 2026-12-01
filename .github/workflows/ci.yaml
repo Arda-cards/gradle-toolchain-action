@@ -50,7 +50,7 @@ jobs:
         with:
           token: ${{ github.token }}
       - name: Gradle home is left alone on GitHub's runners
-        run: test -z "${GRADLE_USER_HOME:-}"
+        run: test "${GRADLE_USER_HOME}" = "${HOME}/.gradle"
   is-target-branch-protected:
     if: ${{ ! github.event.pull_request.draft }}
     runs-on: ubuntu-latest
