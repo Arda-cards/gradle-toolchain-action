@@ -51,7 +51,9 @@ runs:
         echo "java_vendor=${java_vendor}"
         } >>"${GITHUB_OUTPUT}"
 
-    - uses: actions/setup-java@v5
+    # setup-java v6 checks each JDK archive it downloads, where the distribution publishes a way to:
+    # Corretto against the SHA-256 in Amazon's index. v5 installed it unchecked.
+    - uses: actions/setup-java@v6
       with:
         distribution: ${{ steps.read-tools-choice.outputs.java_vendor }}
         java-version: ${{ steps.read-tools-choice.outputs.java_version }}
