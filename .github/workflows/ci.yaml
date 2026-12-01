@@ -22,11 +22,26 @@ jobs:
       - uses: super-linter/super-linter@v8
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  # On an AWS CodeBuild runner (the organization project arda-gha), the action gives Gradle a fixed home
-  # and restores its cache over the image's own ~/.gradle; on GitHub's runners it changes nothing.
+  # On an AWS CodeBuild runner the action gives Gradle a fixed home and restores its cache over the image's
+  # own ~/.gradle. This repository is public, so its CI never runs on the organization's self-hosted
+  # runners: these jobs present the CodeBuild variable the runner sets, and check the result.
   codebuild:
-    if: ${{ ! github.event.pull_request.draft && vars.BUILD_ON_CODEBUILD == 'true' }}
-    runs-on: ${{ fromJSON(format('["codebuild-arda-gha-{0}-{1}","instance-size:small"]', github.run_id, github.run_attempt)) }}
+    if: ${{ ! github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CODEBUILD_BUILD_IMAGE: aws/codebuild/standard:7.0
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./
+        with:
+          token: ${{ github.token }}
+      - name: Gradle home is fixed on CodeBuild
+        run: test "${GRADLE_USER_HOME}" = /tmp/gradle-home
+  github-hosted:
+    if: ${{ ! github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
@@ -34,10 +49,8 @@ jobs:
       - uses: ./
         with:
           token: ${{ github.token }}
-      - name: Gradle home is fixed on CodeBuild
-        run: |
-          set -euo pipefail
-          test "${GRADLE_USER_HOME}" = /tmp/gradle-home
+      - name: Gradle home is left alone on GitHub's runners
+        run: test -z "${GRADLE_USER_HOME:-}"
   is-target-branch-protected:
     if: ${{ ! github.event.pull_request.draft }}
     runs-on: ubuntu-latest
