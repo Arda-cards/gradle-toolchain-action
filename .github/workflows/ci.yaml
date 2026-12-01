@@ -51,6 +51,29 @@ jobs:
           token: ${{ github.token }}
       - name: Gradle home is left alone on GitHub's runners
         run: test "${GRADLE_USER_HOME}" = "${HOME}/.gradle"
+  # The JDK the action installs is checked on download: setup-java v6 and later verify each archive they
+  # can (Corretto against the SHA-256 in Amazon's index), where v5 installed it unchecked. The version
+  # check guards against a downgrade; the JDK check that it is still the Corretto the builds use.
+  verified-java-download:
+    if: ${{ ! github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: setup-java is v6 or later
+        run: |
+          [ "${RUNNER_DEBUG}" == 1 ] && set -xv
+          set -u
+          uses="$(yq '.runs.steps[] | select(.uses // "" | test("^actions/setup-java@")) | .uses' action.yaml)"
+          major="$(printf '%s' "${uses}" | sed -E 's/^actions\/setup-java@v([0-9]+).*$/\1/')"
+          echo "action.yaml uses ${uses}"
+          [[ "${major}" =~ ^[0-9]+$ ]] && [ "${major}" -ge 6 ]
+      - uses: ./
+        with:
+          token: ${{ github.token }}
+      - name: The JDK is Corretto
+        run: java -version 2>&1 | grep -q Corretto
   is-target-branch-protected:
     if: ${{ ! github.event.pull_request.draft }}
     runs-on: ubuntu-latest
@@ -90,7 +113,7 @@ jobs:
           tag: ${{ steps.clq-extract.outputs.tag }}
   tag:
     if: github.event_name == 'push'
-    needs: [ lint, validate-release, codebuild, github-hosted ]
+    needs: [ lint, validate-release, codebuild, github-hosted, verified-java-download ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
